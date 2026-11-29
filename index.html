@@ -13,11 +13,11 @@
 
   <link rel="stylesheet" href="./static/css/bulma.min.css?v=20">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
-  <link rel="stylesheet" href="./static/css/index.css?v=20">
+  <link rel="stylesheet" href="./static/css/index.css?v=21">
 
   <script defer src="./static/js/fontawesome.all.min.js?v=20"></script>
-  <script defer src="./static/js/index.js?v=20"></script>
-  <script defer src="./static/js/relight.js?v=20"></script>
+  <script defer src="./static/js/index.js?v=21"></script>
+  <script defer src="./static/js/relight.js?v=21"></script>
   <script defer src="./static/js/pbrdf.js?v=20"></script>
 </head>
 <body>
@@ -94,7 +94,16 @@
           reflectance data.
         </p>
       </div>
-      <div class="figure-frame"><img src="./static/image/teaser.webp?v=20" alt="Teaser"></div>
+      <div class="slide-strip slide-flow">
+        <figure><img src="./static/image/slides/encoding.webp?v=21" alt="RGB binary display pattern with polarized light"><figcaption>Spectro-polarimetric encoding</figcaption></figure>
+        <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+        <figure><img src="./static/image/slides/snapshot.webp?v=21" alt="One captured snapshot"><figcaption>One snapshot</figcaption></figure>
+        <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+        <figure><img src="./static/image/slides/pbr_maps.webp?v=21" alt="Estimated normal, albedo, roughness and metallic maps"><figcaption>PBR maps</figcaption></figure>
+        <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+        <figure><video src="./static/video/relight_env.mp4?v=21" poster="./static/image/slides/relight_env_poster.webp?v=21"
+            autoplay loop muted playsinline aria-label="Relighting under environment maps"></video><figcaption>Relighting</figcaption></figure>
+      </div>
     </div>
   </div>
 </section>
@@ -132,10 +141,30 @@
     </div>
 
     <p class="panel-title">Estimated PBR maps</p>
-    <div class="figure-frame pbr-frame"><img id="resPbr" src="./static/image/results/scene29_pbr.webp?v=20" alt="Estimated PBR maps"></div>
+    <!-- one image per method row; labels are text so they stay readable on a phone -->
+    <div class="figure-frame pbr-frame">
+      <div class="pbr-table">
+        <span class="pbr-corner"></span>
+        <div class="map-cols"><span>Input</span><span>Normal</span><span>Albedo</span><span>Roughness</span><span>Metallicity</span></div>
+        <span class="pbr-label is-ours">Ours</span>
+        <img id="resPbrOurs" src="./static/image/results/scene29_pbr_ours.webp?v=21" alt="Ours: input, normal, albedo, roughness, metallicity">
+        <span class="pbr-label">LINO-PBR</span>
+        <img id="resPbrLino" src="./static/image/results/scene29_pbr_lino.webp?v=21" alt="LINO-PBR: input, normal, albedo, roughness, metallicity">
+        <span class="pbr-label">Diffusion<wbr>Renderer</span>
+        <img id="resPbrDr" src="./static/image/results/scene29_pbr_dr.webp?v=21" alt="DiffusionRenderer: input, normal, albedo, roughness, metallicity">
+        <span class="pbr-label">RGB-X</span>
+        <img id="resPbrRgbx" src="./static/image/results/scene29_pbr_rgbx.webp?v=21" alt="RGB-X: input, normal, albedo, roughness, metallicity">
+      </div>
+    </div>
 
     <p class="panel-title">Relighting under a held-out display pattern</p>
-    <div class="figure-frame"><img id="resRelight" src="./static/image/results/scene29_relight.webp?v=20" alt="Relighting comparison"></div>
+    <div class="figure-frame relight-row">
+      <div><span class="tile-label">Target pattern</span><img id="resRelTarget" src="./static/image/results/scene29_relight_target.webp?v=21" alt="Target pattern"></div>
+      <div><span class="tile-label is-ours">Ours</span><img id="resRelOurs" src="./static/image/results/scene29_relight_ours.webp?v=21" alt="Ours"></div>
+      <div><span class="tile-label">LINO-PBR</span><img id="resRelLino" src="./static/image/results/scene29_relight_lino.webp?v=21" alt="LINO-PBR"></div>
+      <div><span class="tile-label">Diffusion<wbr>Renderer</span><img id="resRelDr" src="./static/image/results/scene29_relight_dr.webp?v=21" alt="DiffusionRenderer"></div>
+      <div><span class="tile-label">RGB-X</span><img id="resRelRgbx" src="./static/image/results/scene29_relight_rgbx.webp?v=21" alt="RGB-X"></div>
+    </div>
   </div>
 
   <!-- ===================== Interactive relighting ===================== -->
@@ -162,7 +191,10 @@
       <span class="axis-label">Lighting</span>
       <div class="scene-tabs" id="envLightTabs"></div>
     </div>
-    <div class="figure-frame"><img id="envImg" src="./static/image/envgrid/o1_l1.webp?v=20" alt="Environment relighting grid"></div>
+    <div class="figure-frame env-frame">
+      <div class="map-cols" id="envCols"><span>Hall</span><span>Forest</span><span>Depot</span><span>Sunflowers</span><span>Workshop</span></div>
+      <img id="envImg" src="./static/image/envgrid/o1_l1_tiles.webp?v=21" alt="Four objects relit under five environment maps">
+    </div>
   </div>
 
   <!-- ===================== Dynamic scene ===================== -->
@@ -186,7 +218,15 @@
     <li>A quarter-wave plate on the lens trades <em>S</em><sub>2</sub> for <em>S</em><sub>3</sub>, making circular polarization measurable.</li>
     <li>Per channel: unpolarized = <em>S</em><sub>0</sub>&minus;<em>S</em><sub>1</sub>, LP = &minus;<em>S</em><sub>1</sub>, CP = <em>S</em><sub>3</sub>/<em>S</em><sub>0</sub>.</li>
   </ul>
-  <div class="figure-frame"><img src="./static/image/imaging_system.webp?v=20" alt="Display-camera imaging system"></div>
+  <div class="slide-strip slide-pair">
+    <figure><img src="./static/image/slides/camera_qwp.webp?v=21" alt="RGB polarization camera with a quarter-wave plate"><figcaption>RGB polarization camera + QWP</figcaption></figure>
+    <!-- wide and phone (portrait) versions; data-autoplay: index.js loads and plays only the visible one -->
+    <figure><video class="only-wide" src="./static/video/qwp.mp4?v=21" poster="./static/image/slides/qwp_poster.webp?v=21"
+        data-autoplay preload="none" loop muted playsinline aria-label="A quarter-wave plate turns circular polarization into diagonal linear polarization"></video>
+      <video class="only-narrow" src="./static/video/qwp_mobile.mp4?v=21" poster="./static/image/slides/qwp_mobile_poster.webp?v=21"
+        data-autoplay preload="none" loop muted playsinline aria-label="A quarter-wave plate turns circular polarization into diagonal linear polarization"></video>
+      <figcaption>QWP: circular &rarr; diagonal, seen by the 45&deg;/135&deg; pixels</figcaption></figure>
+  </div>
 
   <!-- ===================== Method ===================== -->
   <h2>Feed-forward inverse rendering</h2>
@@ -195,19 +235,34 @@
     <li>Attention alternates over space, spectral channel, polarization state and frames.</li>
     <li>One forward pass &rarr; normal, albedo, roughness, metallicity.</li>
   </ul>
-  <div class="figure-frame"><img src="./static/image/overview.webp?v=20" alt="Network overview"></div>
+  <!-- wide (slide 18) and phone (portrait) versions; index.js plays only the visible one -->
+  <div class="slide-strip">
+    <video class="only-wide" src="./static/video/framework.mp4?v=21" poster="./static/image/slides/framework_poster.webp?v=21"
+      data-autoplay preload="none" loop muted playsinline aria-label="Nine measurements pass through the transformer with interleaved attention and come out as PBR maps"></video>
+    <video class="only-narrow" src="./static/video/framework_mobile.mp4?v=21" poster="./static/image/slides/framework_mobile_poster.webp?v=21"
+      data-autoplay preload="none" loop muted playsinline aria-label="Nine measurements pass through the transformer with interleaved attention and come out as PBR maps"></video>
+  </div>
 
   <!-- ===================== Dataset ===================== -->
   <h2>Expanded pBRDF dataset</h2>
   <ul class="tight">
-    <li>Measured pBRDFs are compressed to a PCA basis.</li>
-    <li>A generator samples PCA weights conditioned on PBR parameters &rarr; 2,000 physically valid pBRDFs.</li>
+    <li>Only 39 measured pBRDFs exist [Baek et al. 2020; Moon et al. 2025].</li>
+    <li><strong>Compress.</strong> Each Mueller matrix is split into intensity and polarization; PCA keeps 10 weights for each.</li>
+    <li><strong>Generate.</strong> A conditional VAE learns the weight distribution given albedo, roughness and metallic.</li>
+    <li><strong>Sample &amp; filter.</strong> New weights are sampled and the Mueller matrix rebuilt; only physically valid results
+      (Givens&ndash;Kostinski and Cloude criteria) are kept &rarr; 2,000 pBRDFs.</li>
     <li>Assigned to Objaverse geometry and rendered in Mitsuba 3 &rarr; 12k training scenes.</li>
   </ul>
-  <div class="columns is-centered">
-    <div class="column is-three-fifths">
-      <div class="figure-frame"><img src="./static/image/expand_data.webp?v=20" alt="pBRDF expansion pipeline"></div>
-    </div>
+  <!-- wide screens: the animation (slide 30); phones: its three steps as stills (slide 29),
+       since the animation's labels are too small at phone width -->
+  <div class="slide-strip only-wide">
+    <video src="./static/video/pbrdf_expansion.mp4?v=21" poster="./static/image/slides/pbrdf_expansion_poster.webp?v=21" data-autoplay preload="none"
+      loop muted playsinline aria-label="Measured pBRDFs are compressed by PCA, a conditional VAE generates new weights, and 2,000 physically valid pBRDFs are kept"></video>
+  </div>
+  <div class="slide-strip pbrdf-steps only-narrow">
+    <div><span class="step-head">1&nbsp; Compress</span><img src="./static/image/slides/pbrdf_panel_a.webp?v=21" alt="Mueller matrix split into intensity and polarization, each compressed to 10 PCA weights"></div>
+    <div><span class="step-head">2&nbsp; Generate</span><img src="./static/image/slides/pbrdf_panel_b.webp?v=21" alt="Conditional VAE generating PCA weights from albedo, roughness and metallic"></div>
+    <div><span class="step-head">3&nbsp; Sample &amp; filter</span><img src="./static/image/slides/pbrdf_panel_c.webp?v=21" alt="Generated weights in PCA space, reconstructed Mueller matrix, 2,000 valid pBRDFs"></div>
   </div>
   <p class="panel-title">Generated pBRDF samples</p>
   <div class="pbrdf-viewer">

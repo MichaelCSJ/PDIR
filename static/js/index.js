@@ -61,11 +61,28 @@
 
     function update() {
       img.src = cfg.src.apply(null, picked);
+      if (cfg.onUpdate) cfg.onUpdate.apply(null, picked);
       buttons.forEach(function (row, ai) {
         row.forEach(function (b, i) { b.classList.toggle('is-active', picked[ai] === i); });
       });
     }
     update();
+  }
+
+  /* -------- wide / phone video variants: fetch and play only the visible one --------
+     Such videos carry data-autoplay and preload="none" instead of autoplay, so the
+     version hidden by .only-wide / .only-narrow is never downloaded. */
+  var PHONE = window.matchMedia ? window.matchMedia('(max-width: 640px)') : null;
+  function playVisibleVideos() {
+    Array.prototype.forEach.call(document.querySelectorAll('video[data-autoplay]'), function (v) {
+      if (v.offsetParent !== null) {               // null while it or an ancestor is display:none
+        v.preload = 'auto';
+        var p = v.play();
+        if (p && p.catch) p.catch(function () {});  // e.g. autoplay refused in low-power mode
+      } else if (!v.paused) {
+        v.pause();
+      }
+    });
   }
 
   /* ---------------- best / second-best marking ---------------- */
@@ -94,7 +111,7 @@
     });
   }
 
-  var ASSET_V = '?v=20';
+  var ASSET_V = '?v=21';
 
   var SCENES = [
     { label: 'Cat', key: 'scene29' },
@@ -104,16 +121,34 @@
     { label: 'Owl', key: 'scene1' }
   ];
 
+  // The comparison figures are cut into label-free pieces (labels are HTML text):
+  // one image per method row of the PBR table, one per relighting tile.
+  // key -> id suffix of the <img>, e.g. 'dr' -> resPbrDr / resRelDr
+  var PBR_ROWS = ['ours', 'lino', 'dr', 'rgbx'];
+  var RELIGHT_TILES = ['target', 'ours', 'lino', 'dr', 'rgbx'];
+  function idSuffix(key) { return key.charAt(0).toUpperCase() + key.slice(1); }
+
+  // environment names of the four lighting sets, left to right in each grid
+  var ENV_NAMES = [
+    ['Hall', 'Forest', 'Depot', 'Sunflowers', 'Workshop'],
+    ['Museum', 'Fireplace', 'Bund', 'Dawn', 'Cinema'],
+    ['Garden', 'Sunset', 'Studio', 'Alley', 'Dusk'],
+    ['Chapel', 'Sunrise', 'Sky', 'Lab', 'Esplanade']
+  ];
+
   document.addEventListener('DOMContentLoaded', function () {
+    var targets = {};
+    PBR_ROWS.forEach(function (k) { targets['pbr_' + k] = 'resPbr' + idSuffix(k); });
+    RELIGHT_TILES.forEach(function (k) { targets['rel_' + k] = 'resRel' + idSuffix(k); });
     makeViewer({
       tabs: 'resTabs', prev: 'resPrev', next: 'resNext',
-      targets: { pbr: 'resPbr', relight: 'resRelight' },
+      targets: targets,
       items: SCENES.map(function (s) {
-        return {
-          label: s.label,
-          pbr: './static/image/results/' + s.key + '_pbr.webp' + ASSET_V,
-          relight: './static/image/results/' + s.key + '_relight.webp' + ASSET_V
-        };
+        var item = { label: s.label };
+        var base = './static/image/results/' + s.key;
+        PBR_ROWS.forEach(function (k) { item['pbr_' + k] = base + '_pbr_' + k + '.webp' + ASSET_V; });
+        RELIGHT_TILES.forEach(function (k) { item['rel_' + k] = base + '_relight_' + k + '.webp' + ASSET_V; });
+        return item;
       })
     });
 
@@ -124,11 +159,27 @@
         { tabs: 'envLightTabs', labels: ['Set 1', 'Set 2', 'Set 3', 'Set 4'] }
       ],
       src: function (o, l) {
-        return './static/image/envgrid/o' + (o + 1) + '_l' + (l + 1) + '.webp' + ASSET_V;
+        return './static/image/envgrid/o' + (o + 1) + '_l' + (l + 1) + '_tiles.webp' + ASSET_V;
+      },
+      onUpdate: function (o, l) {
+        var cols = document.getElementById('envCols');
+        if (!cols) return;
+        cols.innerHTML = '';
+        ENV_NAMES[l].forEach(function (name) {
+          var s = document.createElement('span');
+          s.textContent = name;
+          cols.appendChild(s);
+        });
       }
     });
 
     Array.prototype.slice.call(document.querySelectorAll('table.res-table'))
       .forEach(highlightTable);
+
+    playVisibleVideos();
+    if (PHONE) {
+      if (PHONE.addEventListener) PHONE.addEventListener('change', playVisibleVideos);
+      else if (PHONE.addListener) PHONE.addListener(playVisibleVideos);   // older Safari
+    }
   });
 })();

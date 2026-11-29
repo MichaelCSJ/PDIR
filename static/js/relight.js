@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var ASSET_V = '?v=20';
+  var ASSET_V = '?v=21';
 
   var SCENES = [
     { label: 'Cat', key: 'scene29' },
@@ -26,6 +26,7 @@
   var POINT_Z = 0.5;
   var GAIN = 50.0;                       // == render_relight.py --brightness 50
   var FILL = 0.2;                        // dim camera-side fill, not in the paper
+  var AUTO_DEG_PER_SEC = 36;             // idle orbit: one turn every 10 s
 
   var VERT = [
     'attribute vec2 a_pos;',
@@ -185,8 +186,12 @@
       return [dx / n, -dy / n, -dz / n];   // y, z flipped, as the renderer does
     }
 
+    // light angle in degrees; kept as a float so the idle orbit moves smoothly
+    // while the slider (step 1) only mirrors it
+    var angle = parseFloat(angleEl.value) || 0;
+
     function draw() {
-      var l = lightDir((parseFloat(angleEl.value) || 0) * Math.PI / 180);
+      var l = lightDir(angle * Math.PI / 180);
       gl.uniform3f(uLight, l[0], l[1], l[2]);
       gl.uniform1f(uGain, GAIN);
       gl.uniform1f(uFill, FILL);
@@ -194,17 +199,60 @@
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
+    function setAngle(deg) {
+      angle = ((deg % 360) + 360) % 360;
+      angleEl.value = Math.round(angle);
+      draw();
+    }
+
+    // Textures come as data: URLs from static/webgl/<scene>.js, not as the PNGs.
+    // WebGL refuses pixels of images loaded from file:// (they count as
+    // cross-origin), which left the canvas blank when index.html was opened
+    // from disk; data: URLs are readable from file:// and http(s):// alike.
+    window.relightTextures = window.relightTextures || {};
+    function withTextures(key, done) {
+      if (window.relightTextures[key]) { done(window.relightTextures[key]); return; }
+      var s = document.createElement('script');
+      s.src = './static/webgl/' + key + '.js' + ASSET_V;
+      s.onload = function () { done(window.relightTextures[key]); };
+      s.onerror = function () { console.error('relight: cannot load ' + s.src); };
+      document.head.appendChild(s);
+    }
+
+    var currentKey = null;
     function loadScene(key) {
-      Object.keys(units).forEach(function (name) {
-        var img = new Image();
-        img.onload = function () {
-          gl.activeTexture(gl.TEXTURE0 + units[name]);
-          gl.bindTexture(gl.TEXTURE_2D, textures[name]);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-          draw();
-        };
-        img.src = './static/webgl/' + key + '_' + name + '.png' + ASSET_V;
+      currentKey = key;
+      withTextures(key, function (urls) {
+        Object.keys(units).forEach(function (name) {
+          var img = new Image();
+          img.onload = function () {
+            if (currentKey !== key) return;     // another scene was picked meanwhile
+            gl.activeTexture(gl.TEXTURE0 + units[name]);
+            gl.bindTexture(gl.TEXTURE_2D, textures[name]);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            draw();
+          };
+          img.src = urls[name];
+        });
       });
+    }
+
+    /* idle orbit: the light circles on its own until the visitor first drags
+       the canvas or the slider, then stays wherever they leave it */
+    var auto = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var onScreen = true;
+    var lastT = null;
+    function tick(t) {
+      if (!auto) return;
+      if (onScreen && lastT !== null) setAngle(angle + AUTO_DEG_PER_SEC * (t - lastT) / 1000);
+      lastT = t;
+      requestAnimationFrame(tick);
+    }
+    function stopAuto() { auto = false; }
+    if ('IntersectionObserver' in window) {        // no GPU work while scrolled away
+      new IntersectionObserver(function (entries) {
+        onScreen = entries[entries.length - 1].isIntersecting;
+      }).observe(canvas);
     }
 
     /* scene buttons */
@@ -223,7 +271,15 @@
       loadScene(SCENES[i].key);
     }
 
-    angleEl.addEventListener('input', draw);
+    // 'input' fires only for the visitor's own changes, not for setAngle()
+    angleEl.addEventListener('input', function () {
+      stopAuto();
+      angle = parseFloat(angleEl.value) || 0;
+      draw();
+    });
+    // grabbing the thumb without moving it should also stop the orbit under it
+    angleEl.addEventListener('mousedown', stopAuto);
+    angleEl.addEventListener('touchstart', stopAuto, { passive: true });
 
     /* dragging the canvas moves the light */
     var dragging = false;
@@ -232,18 +288,17 @@
       var touch = ev.touches && ev.touches[0];
       var x = (touch ? touch.clientX : ev.clientX) - rect.left - rect.width / 2;
       var y = rect.height / 2 - ((touch ? touch.clientY : ev.clientY) - rect.top);
-      var deg = Math.atan2(y, x) * 180 / Math.PI;
-      angleEl.value = ((deg % 360) + 360) % 360;
-      draw();
+      setAngle(Math.atan2(y, x) * 180 / Math.PI);
     }
-    canvas.addEventListener('mousedown', function (e) { dragging = true; pointerAngle(e); });
+    canvas.addEventListener('mousedown', function (e) { stopAuto(); dragging = true; pointerAngle(e); });
     window.addEventListener('mousemove', function (e) { if (dragging) pointerAngle(e); });
     window.addEventListener('mouseup', function () { dragging = false; });
-    canvas.addEventListener('touchstart', function (e) { e.preventDefault(); pointerAngle(e); }, { passive: false });
+    canvas.addEventListener('touchstart', function (e) { e.preventDefault(); stopAuto(); pointerAngle(e); }, { passive: false });
     canvas.addEventListener('touchmove', function (e) { e.preventDefault(); pointerAngle(e); }, { passive: false });
 
     select(0);
     draw();
+    if (auto) requestAnimationFrame(tick);
   }
 
   document.addEventListener('DOMContentLoaded', init);

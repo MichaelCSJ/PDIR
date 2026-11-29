@@ -551,9 +551,54 @@ table.res-table.narrow { min-width: 480px; }
   font-size: 24px;
   color: #9a9a9a;
 }
+.flow-no,
+.flow-desc { display: none; }    /* phone only */
 @media (max-width: 640px) {
-  .slide-flow { grid-template-columns: 1fr 1fr; row-gap: 14px; }
-  .flow-arrow { display: none; }
+  /* Phones: one step per line, read top to bottom (a 2x2 grid gave no order):
+     picture on the left, numbered title and one-line description on the right,
+     a down arrow under the picture between steps. */
+  .slide-flow { grid-template-columns: 1fr; row-gap: 0; }
+  .slide-flow figure {
+    display: grid;
+    grid-template-columns: 46% 1fr;
+    column-gap: 14px;
+    align-items: center;
+  }
+  .slide-flow figcaption { margin-top: 0; text-align: left; }
+  .flow-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: #f5a623;
+    color: #000;
+    font-size: 13px;
+    font-weight: 700;
+    vertical-align: 1px;
+  }
+  .flow-title { font-size: 16px; font-weight: 700; color: #fff; }
+  .flow-desc {
+    display: block;
+    margin-top: 5px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: #b8bcc4;
+  }
+  .flow-arrow {
+    width: 46%;
+    padding: 4px 0;
+    text-align: center;
+    line-height: 1;
+    font-size: 0;               /* hide the desktop right arrow ... */
+  }
+  .flow-arrow::after {          /* ... and point down instead */
+    content: "\2193";
+    font-size: 22px;
+    color: #9a9a9a;
+  }
 }
 
 /* Imaging system (slide 14): camera photo (1234x970) next to the QWP

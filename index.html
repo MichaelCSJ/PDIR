@@ -13,7 +13,7 @@
 
   <link rel="stylesheet" href="./static/css/bulma.min.css?v=20">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
-  <link rel="stylesheet" href="./static/css/index.css?v=21">
+  <link rel="stylesheet" href="./static/css/index.css?v=22">
 
   <script defer src="./static/js/fontawesome.all.min.js?v=20"></script>
   <script defer src="./static/js/index.js?v=21"></script>
@@ -94,15 +94,25 @@
           reflectance data.
         </p>
       </div>
+      <!-- wide: one row with arrows; phone: numbered steps top to bottom, with a
+           one-line description each (.flow-no / .flow-desc show on phones only) -->
       <div class="slide-strip slide-flow">
-        <figure><img src="./static/image/slides/encoding.webp?v=21" alt="RGB binary display pattern with polarized light"><figcaption>Spectro-polarimetric encoding</figcaption></figure>
+        <figure><img src="./static/image/slides/encoding.webp?v=21" alt="RGB binary display pattern with polarized light">
+          <figcaption><span class="flow-no">1</span><span class="flow-title">Spectro-polarimetric encoding</span>
+            <span class="flow-desc">LCD pattern: color &rarr; light direction, polarization &rarr; reflectance</span></figcaption></figure>
         <span class="flow-arrow" aria-hidden="true">&rarr;</span>
-        <figure><img src="./static/image/slides/snapshot.webp?v=21" alt="One captured snapshot"><figcaption>One snapshot</figcaption></figure>
+        <figure><img src="./static/image/slides/snapshot.webp?v=21" alt="One captured snapshot">
+          <figcaption><span class="flow-no">2</span><span class="flow-title">One snapshot</span>
+            <span class="flow-desc">A single shot with an RGB polarization camera</span></figcaption></figure>
         <span class="flow-arrow" aria-hidden="true">&rarr;</span>
-        <figure><img src="./static/image/slides/pbr_maps.webp?v=21" alt="Estimated normal, albedo, roughness and metallic maps"><figcaption>PBR maps</figcaption></figure>
+        <figure><img src="./static/image/slides/pbr_maps.webp?v=21" alt="Estimated normal, albedo, roughness and metallic maps">
+          <figcaption><span class="flow-no">3</span><span class="flow-title">PBR maps</span>
+            <span class="flow-desc">Normal, albedo, roughness and metallic in one forward pass</span></figcaption></figure>
         <span class="flow-arrow" aria-hidden="true">&rarr;</span>
         <figure><video src="./static/video/relight_env.mp4?v=21" poster="./static/image/slides/relight_env_poster.webp?v=21"
-            autoplay loop muted playsinline aria-label="Relighting under environment maps"></video><figcaption>Relighting</figcaption></figure>
+            autoplay loop muted playsinline aria-label="Relighting under environment maps"></video>
+          <figcaption><span class="flow-no">4</span><span class="flow-title">Relighting</span>
+            <span class="flow-desc">The estimated maps rendered under new environment lighting</span></figcaption></figure>
       </div>
     </div>
   </div>
